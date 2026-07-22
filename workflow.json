@@ -1,0 +1,166 @@
+{
+  "name": "Github repo analyzer",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e0266e52-e25d-46cb-8ff4-25137ab79939",
+      "name": "When chat message received",
+      "webhookId": "ec3628d1-2369-461a-aaef-3813e7a2a6dd"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nconst url = $input.first().json.chatInput;\n\nconst parts = url.split(\"/\");\n\nconst owner = parts[3];\nconst repo = parts[4];\n\nreturn [\n  {\n    json: {\n      owner,\n      repo\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "f1f9143f-d0eb-4401-85e8-46ca2eed26be",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "url": "={{ \"https://api.github.com/repos/\" + $json.owner + \"/\" + $json.repo }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "906da65a-4e34-439d-b1a5-d010ba448aa5",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        832,
+        224
+      ],
+      "id": "39798a75-419a-4602-aa81-4bb5c0bd1f5d",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "v8lZpVgJS6bqxRYE",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json, null, 2) }}",
+        "options": {
+          "systemMessage": "You are an expert software engineer.\n\nAnalyze the GitHub repository and create a clean, beginner-friendly report.\n\nUse this format:\n\n📌 Repository Name\n\n📖 Description\n\n🛠 Primary Language\n\n⭐ Stars\n\n🍴 Forks\n\n👥 Watchers\n\n📈 Repository Size\n\n🔥 Top Topics\n\n📜 License\n\n📅 Last Updated\n\n🔗 Repository URL\n\n🎯 Difficulty (Beginner, Intermediate, Advanced)\n\n📚 What should I learn before using this repository?\n\n💡 Explain what this project does in simple words.\n\n❓Give 3 interview questions related to the technologies used."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        832,
+        0
+      ],
+      "id": "e946de70-c728-4cda-a826-784d1526c6a6",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "jsCode": "const repo = $input.first().json;\n\nreturn [\n  {\n    json: {\n      name: repo.full_name,\n      description: repo.description,\n      language: repo.language,\n      stars: repo.stargazers_count,\n      forks: repo.forks_count,\n      watchers: repo.watchers_count,\n      openIssues: repo.open_issues_count,\n      topics: repo.topics,\n      lastUpdated: repo.updated_at,\n      homepage: repo.homepage,\n      license: repo.license?.name ?? \"No License\",\n      size: `${repo.size} KB`,\n      repositoryUrl: repo.html_url\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "dc4456d4-ea17-4b2b-ac3a-416dbc2caa00",
+      "name": "Code in JavaScript1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "83b8706e-fb41-4b2e-b1c1-63434257865b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "425ebd950d70bf64b100b1e57c805a274c4a7bedd72592df3db4f0643fc0ad16"
+  },
+  "nodeGroups": [],
+  "id": "WI1u3uQT7sFjtSuB",
+  "tags": []
+}
